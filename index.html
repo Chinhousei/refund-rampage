@@ -1632,7 +1632,7 @@ function tierMenu(){
 <script>
 // The title and combat share a single Web Audio context and playback clock.
 let ac,master,noiseBuf,muted=false,beatIndex=0,nextBeat=0,record=tier.best;
-try{muted=localStorage.getItem('rr-silent')==='1'}catch{}
+// Mute is scoped to the current page. A new visit always starts with sound enabled.
 function saveRecord(){
  if(practice)return;
  tier.best=record=max(record,score,readBest(tier));
@@ -1644,7 +1644,7 @@ function audioNeedsTap(){
 function wakeAudio(){
  if(!document.hidden&&audioNeedsTap())audioInit()
 }
-function audioInit(resume=true){
+function audioInit(){
  try{
   if(!ac||ac.state==='closed'){
    ac=new (window.AudioContext||window.webkitAudioContext)();
@@ -1654,13 +1654,12 @@ function audioInit(resume=true){
    noiseBuf=ac.createBuffer(1,round(ac.sampleRate*.65),ac.sampleRate);let b=noiseBuf.getChannelData(0);
    for(let i=0;i<b.length;i++)b[i]=random()*2-1;
   }
-  if(resume&&(ac.state==='suspended'||ac.state==='interrupted'))ac.resume().catch(()=>{})
+  if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().catch(()=>{})
  }catch{}
 }
 function toggleAudio(){
  audioInit();muted=!muted;
  if(master)master.gain.setTargetAtTime(muted?0:.42,ac.currentTime,.012);
- try{localStorage.setItem('rr-silent',+muted)}catch{}
  if(!muted)sound('ready')
 }
 function tone(a,b,d,v=.18,type='sine',delay=0){
@@ -8191,7 +8190,7 @@ function corner(name,x,y){
   hot=button('listen',x-177,y-23,152,46)||hot;
   push(x-100,y,-.035);
   slant(-74,-18,142,36,8,hot?cream:gold,ink,4);
-  txt('点按开启音乐',0,0,19,ink);pop()
+  txt('点按播放音乐',0,0,19,ink);pop()
  }
  push(x,y);circ(0,3,22,ink,ink,3);circ(0,0,22,hot?gold:'#28203f',ink,3);
  let f=hot?ink:cream;
@@ -9559,7 +9558,7 @@ window.addEventListener('keyup',e=>releaseKey(keyMap[e.code]));
 window.addEventListener('blur',()=>{cleanInput();pauseGame()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){pauseGame();cleanInput()}
- else if(!muted&&!ac)audioInit(false);
+ else wakeAudio();
  lastFrame=0
 });
 function point(ev){
@@ -9628,7 +9627,7 @@ window.addEventListener('resize',resize);
 resize();
 function bootGame(){
  cutDirectorParts(filePortrait);
- if(!muted&&!document.hidden)audioInit(false);
+ wakeAudio();
  if(drawn)makeDirectorCard();
  draw();requestAnimationFrame(frame)
 }
